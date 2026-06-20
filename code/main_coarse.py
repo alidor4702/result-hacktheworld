@@ -1,4 +1,4 @@
-"""Train a COARSE (multi-timescale) LATENT predictor — the Track-8 contribution.
+"""Train a COARSE (multi-timescale) LATENT predictor — the hierarchical-model contribution.
 
 Unlike the shipped SubgoalPredictor (which outputs (x,y) waypoints, supervised on A*),
 this high level works entirely in LATENT space and uses NO A* waypoints and NO

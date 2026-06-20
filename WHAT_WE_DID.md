@@ -1,4 +1,4 @@
-# Hack The World(s) — What We Did (Track 8: Hierarchical / Multi-timescale World Model)
+# Hack The World(s) — What We Did — a hierarchical, multi-timescale world model
 
 A complete account of the work + pointers to every result. Team: aeldor (+ dfernande, edrouilhe, zraounak).
 
@@ -40,7 +40,7 @@ goal summary," executes the best. On a big maze this **fails (~0%)** — the sea
   K steps, pick the one whose endpoint (decoded to x/y) lands closest to the waypoint; step once; repeat.
   Their numbers: flat **0% → +hierarchy 31% → +K-step lookahead 66%**.
 
-**0.8 — ★ OUR additions (Track 8): a coarse high level in pure latent space.** We replace their A*/coordinate high
+**0.8 — ★ OUR additions : a coarse high level in pure latent space.** We replace their A*/coordinate high
 level with one in the model's own latent language — **no A\*, no coordinates** (so it generalizes to any data):
 - ★ **Coarse predictor** (`main_coarse.py`): (current summary, goal **summary**) → the **summary K steps ahead**
   (a target *latent*), trained **self-supervised** on the real future latent. Low level reaches it the same way but
@@ -104,7 +104,7 @@ match `u` (MSE). To generate, start from noise and integrate the ODE `z += v·d�
 | **Flow vs MSE comparison** | ✅ | diversity **0.47 vs 0**; on-manifold **9.74 < 11.0** | `figures/compare_*.png`, `compare_metrics.json` |
 | Flow diagnostic | ✅ | diversity 0.44, sample-MSE 0.42, single 0.62 | `results/flow/flow_diag.pth.tar` |
 | **Navigation (closed loop, A\*-free)** | ✅ works | 32-maze head-to-head; **flow 31.25%** > coarse 12.5% > flat 0% (vs A\*-supervised 46.9%) | `results/cmp_*/`, `figures/nav_success.png`, `figures/gifs/*.gif` |
-| image / video / two_rooms baselines | ⚠️ buggy | wandb / OOM / CLI crashes (not core to Track 8) | logs in `results/` |
+| image / video / two_rooms baselines | ⚠️ buggy | wandb / OOM / CLI crashes (not core to the hierarchical-model work) | logs in `results/` |
 
 ### 4.1 Fine world model (`maze_value`) — TRAINED ✅
 6 epochs, value head, 7 checkpoints in `results/maze_value/`. The frozen base everything builds on.
@@ -193,7 +193,7 @@ Artifacts: `results/cmp_{coarse,flow,theirs}/` (GIFs + JSONs); `figures/nav_succ
 
 ### 4.5 Baselines (context)
 Env build + pytest pass ✅. `image_jepa`/`video_jepa`/`two_rooms` attempted; several had config bugs (§6),
-not core to Track 8.
+not core to the hierarchical-model work.
 
 ## 5. What is honestly NOT done yet
 The closed-loop navigation task **is** done (§4.4 / §4.4b): flow **31.25%** A\*-free, 2× coarse, near the

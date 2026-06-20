@@ -1,4 +1,4 @@
-# Speaking script — Two-Speed JEPA World Model (Track 8)
+# Speaking script — Two-Speed JEPA World Model
 
 One short paragraph per slide. Matches `main.tex` (17 frames). Aim ~30–45s each → ~8–10 min talk.
 Tone: confident about the rigor and the idea; honest about the negative.
@@ -6,7 +6,7 @@ Tone: confident about the rigor and the idea; honest about the negative.
 ---
 
 **1 — Title.**
-"We're team aeldor on Track 8: the hierarchical, multi-timescale world model. Our pitch in one line: we build the two-level planner the field guide says no example ships, and we do it entirely in latent space — no A\*, no coordinates."
+"We're team hacktheworld on the hierarchical, multi-timescale world model. Our pitch in one line: we build the two-level planner the field guide says no example ships, and we do it entirely in latent space — no A\*, no coordinates."
 
 **2 — The task.**
 "The task is maze navigation from pixels. The agent is the dot; it has to reach the goal, given only a 64-by-64 image and a goal image — no map, no coordinates. We score success rate and SPL on held-out mazes. Why it's hard: a flat planner that searches one long action sequence basically fails — zero percent — because the horizon is too long and prediction errors compound."

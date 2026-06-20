@@ -1,88 +1,87 @@
-# Hack The World(s) 2026 — Team **hacktheworld** — Track 8
+# A Two-Speed World Model for Maze Navigation
+**Team hacktheworld · Hack The World(s) 2026 · built on EB-JEPA**
 
-**A Two-Speed (hierarchical / multi-timescale) JEPA World Model for maze navigation,
-with the high level in pure latent space — no A\*, no coordinates.**
+A world model is supposed to do one thing: imagine the future so you can plan toward a goal.
+The catch is that the future usually *forks* — from where you stand you could go left or right —
+and if you train a model to predict "the" next state with a plain regression loss, the best it can
+do is predict the **average** of those futures. In a maze, the average of "go left" and "go right"
+is the wall in between. That averaged state isn't real, and you can't plan through it.
 
-Track 8 asks for a *coarse predictor on top of the fine per-step predictor, planning with
-the coarse level to cut the search horizon* — an "Ambitious" track with **no shipped example**.
-We build it, and go one step further: a **flow-matching generative subgoal head**.
+Our fix is to stop averaging and start **sampling**. We give a frozen JEPA world model a small
+"manager" on top that proposes the next waypoint, and we train that manager two ways: a baseline
+that regresses the future (and collapses to the average), and a **flow-matching generator** that
+*samples* one genuine future instead. Everything the manager does happens in the model's 512-number
+latent space — **no A\*, no map, no coordinates** — so the same recipe isn't maze-specific.
 
----
+## What we found
 
-## TL;DR result (paired evaluation, N=100 held-out mazes, A\*-free decisions)
+We evaluate on the same 100 held-out mazes for every method (fixed seed), with no A\* in the
+decision loop, and a random walker as a floor.
 
-| method | success | SPL |
-|---|---|---|
-| random walk (floor) | 0% | 0.00 |
-| our **flow** (sampled latent subgoal) | 15.0% | 0.111 |
-| our **coarse** (MSE latent subgoal) | 19.0% | 0.169 |
-| shipped subgoal (**A\*-supervised**) | 37.0% | 0.324 |
+| high level | what it is | success | SPL |
+|---|---|---|---|
+| random walk | floor | 0% | 0.00 |
+| **flow** (ours) | samples a subgoal latent | 15.0% | 0.111 |
+| **coarse** (ours) | regresses the subgoal latent (MSE) | 19.0% | 0.169 |
+| shipped baseline | (x,y) waypoint, **A\*-supervised** | 37.0% | 0.324 |
 
-Both of our **self-supervised, A\*-free, coordinate-free** heads clear the 0% floor and reach
-~half the A\*-*supervised* baseline. **Honest negative:** flow ≈ coarse on navigation
-(15 vs 19, not significant) — flow's measurable **latent-space** advantage
-(diversity 0.47 vs 0; on-manifold 9.74 vs 11.0) does *not* convert to a navigation win.
-We show this with a paired eval + random floor + **five controlled ablations**.
+Both of our heads learn with zero supervision, no coordinates, and no A\* teacher, and they reach
+about half of a baseline that *is* handed A\*. That's the win.
 
-**The idea in one line:** *predicting one latent K steps ahead averages multimodal futures into
-an invalid "wall" state; flow matching **samples** a valid future instead.*
+And here's the honest part, because it's the more interesting result: **flow does not beat the
+regression baseline at navigation** (15 vs 19 — a tie at this sample size). Flow clearly produces
+*better subgoals in latent space* — more diverse, and closer to real reachable states — but that
+advantage doesn't cash out into a higher success rate. We didn't hand-wave past that. We measured it
+with a paired evaluation, a random floor, and **five separate attempts** to convert flow's edge into
+a win (best-of-N sampling, classifier-free guidance, goal-guided sampling, fixing the subgoal for K
+steps, snapping to the data manifold). Best-of-N helped a little; the rest didn't, and a couple hurt.
+The ceiling turned out to be the crude low-level controller, not the subgoal generator.
 
----
+## How to read the demo
 
-## Repo layout
+`presentation/figures/nn_roll.gif` is one A\*-free episode. The blue dot is the agent, the green star
+is the goal. Every frame, the purple cloud is the *spread of next-waypoints the flow head is
+proposing*, and the orange X is the single waypoint the regression head proposes. You can watch flow
+stay diverse while the baseline commits to one point. (To prove the picture is honest, the same
+decoder places the current state exactly on the agent and the goal latent exactly on the goal.)
 
-```
-presentation/        the talk
-  main.tex             18-slide deck (Beamer; compiles on Overleaf)
-  figures/             only the figures the deck uses (+ nn_roll.gif live demo)
-  SCRIPT.md            per-slide speaking script + Q&A cheat-sheet
-  main_v2_alt.tex      alternative deck variant (teammate)
-  demo_assets/         curated demo figures/notes
-code/                the code we wrote (drop into eb_jepa, see "How to run")
-  main_coarse.py        CoarsePredictor: goal-conditioned MLP, regress z_{t+K} (baseline)
-  main_flow.py          FlowVelocity: conditional flow-matching subgoal generator (ours)
-  eval_ours.py          A*-free navigation eval with our latent high level
-  eval_ours_v2.py       + inference fixes: best-of-N, goal-guided, on-manifold snap
-  eval_compare.py       latent-space comparison (diversity / on-manifold)
-  viz_maze_nn.py        faithful maze viz (nearest-neighbor decoder; the xy_head probe collapses)
-  viz_maze_nn_gif.py    faithful rollout -> GIF + filmstrip
-  viz_maze_subgoal.py   earlier probe-based viz (kept for reference)
-  *.py (tools)          figure generators (flow_theory_fig, make_flow_viz, make_filmstrip)
-results/             run outputs: per-method JSONs, comparison metrics, GIFs
-figures/             figures referenced by the writeups
-WHAT_WE_DID.md       full writeup (system explainer + every result, with figures)
-EXPERIMENTS.md       experiment log incl. negative results + ablations
-RESULTS_SUMMARY.md   concise results
-TALKING_POINTS.md    jury Q&A prep
-CLAUDE_ANALYSIS.md   an honest, critical self-assessment
-```
+## Run it
 
-## How to run (code artifact)
-
-Built on the hackathon repo **`HackTheWorlds/eb_jepa`** (frozen `maze_value` world model as the
-low level). Drop our `code/*.py` into `examples/ac_video_jepa/maze/`, then:
+Built on `HackTheWorlds/eb_jepa` with its frozen `maze_value` world model as the low level. Drop
+`code/*.py` into `examples/ac_video_jepa/maze/` and:
 
 ```bash
-# 1) train the two high-level heads (frozen WM, self-supervised on z_{t+K})
-python -m examples.ac_video_jepa.maze.main_coarse  results/maze_value/latest.pth.tar results/coarse 4 8
-python -m examples.ac_video_jepa.maze.main_flow    results/maze_value/latest.pth.tar results/flow   4 8
+# train the two managers (world model stays frozen; label = the real latent K steps later)
+python -m examples.ac_video_jepa.maze.main_coarse results/maze_value/latest.pth.tar results/coarse 4 8
+python -m examples.ac_video_jepa.maze.main_flow   results/maze_value/latest.pth.tar results/flow   4 8
 
-# 2) paired, A*-free navigation eval (same mazes per method) + inference fixes
+# paired, A*-free navigation eval (same mazes per method) + the inference-time fixes
 python -m examples.ac_video_jepa.maze.eval_ours_v2 \
     results/maze_value/latest.pth.tar results/coarse/coarse.pth.tar results/flow/flow.pth.tar \
     flow_bestN results/fixes 100 4 16 0.5 1234
 
-# 3) faithful flow-vs-MSE maze visualization (nearest-neighbor decoder)
+# the honest maze visualization (nearest-neighbor decoder, since the shipped probe collapses)
 python -m examples.ac_video_jepa.maze.viz_maze_nn \
     results/maze_value/latest.pth.tar results/coarse/coarse.pth.tar results/flow/flow.pth.tar results/viz_nn 6 40
 ```
 
-Run on Dalia with `sbatch --reservation=Vivatech` (single GPU; latents are standardized inside the
-flow code, or the ODE sampler diverges).
+Runs on a single GPU. The flow latents are standardized inside the code — without that the ODE
+sampler blows up, which is the first bug we hit and fixed.
 
-## A\* honesty
+## A note on A\*, because we were strict about it
 
-A\*-free at decision time and no A\* labels for our heads — but the training *trajectories* were
-A\*-generated and A\* sets the per-episode step budget. So **far less A\*, not literally zero.**
+No A\* makes any decision at run time, and our managers never see an A\* label. But the training
+mazes were originally solved with A\* to generate the trajectories, and A\* sets the per-episode step
+budget. So it's honestly *far less* A\*, not literally zero, and we say so.
 
-🤖 Built during Hack The World(s) 2026. Demo GIF: `presentation/figures/nn_roll.gif`.
+## What's in here
+
+```
+presentation/   the talk: main.tex (Beamer deck), SCRIPT.md (speaker notes + Q&A), figures/
+code/           everything we wrote: the two managers, the evals, the faithful visualizer
+results/        run outputs — per-method JSONs, comparison metrics, navigation GIFs
+figures/        figures used by the writeups
+WHAT_WE_DID.md  the full story, system explainer to final numbers
+EXPERIMENTS.md  every run, including the negative ones and the five ablations
+RESULTS_SUMMARY.md / TALKING_POINTS.md / CLAUDE_ANALYSIS.md
+```

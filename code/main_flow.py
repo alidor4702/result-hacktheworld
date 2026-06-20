@@ -1,4 +1,4 @@
-"""FLOW-MATCHING coarse subgoal GENERATOR — the innovative Track-8 high level.
+"""FLOW-MATCHING coarse subgoal GENERATOR — the innovative hierarchical-model high level.
 
 The blunt coarse predictor regresses z_(t+K) with MSE, so for a multimodal future
 it predicts the AVERAGE of all reachable futures — a latent that decodes to an
