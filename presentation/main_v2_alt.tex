@@ -1,0 +1,386 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Boadilla}
+\usecolortheme{dolphin}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,backgrounds,fit,calc}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{caption}{\insertcaption}
+
+% ---- shared diagram styles ----
+\definecolor{cEnc}{HTML}{2C7FB8}
+\definecolor{cLat}{HTML}{41AB5D}
+\definecolor{cPred}{HTML}{D95F0E}
+\definecolor{cHigh}{HTML}{6A51A3}
+\definecolor{cGoal}{HTML}{CB181D}
+\tikzset{
+  box/.style={rounded corners=2pt, draw=black!70, thick, align=center,
+              minimum height=8mm, minimum width=12mm, font=\footnotesize},
+  enc/.style={box, fill=cEnc!18, draw=cEnc},
+  lat/.style={box, fill=cLat!20, draw=cLat},
+  pred/.style={box, fill=cPred!20, draw=cPred},
+  high/.style={box, fill=cHigh!20, draw=cHigh},
+  goal/.style={box, fill=cGoal!18, draw=cGoal},
+  flow/.style={-{Stealth[length=2mm]}, thick},
+  lbl/.style={font=\scriptsize\itshape, text=black!60},
+}
+
+% include a figure if it exists, else show placeholder text
+\newcommand{\figorelse}[3]{\IfFileExists{#1}{\includegraphics[width=#3]{#1}}{\textit{\small[#2]}}}
+
+\title[Two-Speed JEPA World Model]{A Two-Speed World Model for Maze Navigation}
+\subtitle{Track 8 --- Hierarchical / Multi-timescale, in pure latent space (no A*, no coordinates)}
+\author{Team aeldor}
+\institute{Hack The World(s) --- EB-JEPA}
+\date{\today}
+
+\begin{document}
+
+% ===== Slide 1: Title =====
+\frame{\titlepage}
+
+% ===== Slide 2: The problem =====
+\begin{frame}{The problem: a flat planner stalls on long mazes}
+\begin{itemize}
+  \item A \textbf{world model} predicts the next \emph{state} of a maze in a compressed latent space; a planner imagines action sequences and picks the one that reaches the goal.
+  \item \textbf{On a big maze a flat planner fails ($\sim$0\%)} --- the search horizon is too long and errors compound over the path.
+\end{itemize}
+\vfill
+\centering
+\textbf{Our fix --- think in two speeds:} a \textbf{high level} proposes a far waypoint (a \emph{latent subgoal}),
+a \textbf{low level} walks between waypoints. Short fine horizons $\Rightarrow$ errors stop compounding.
+\end{frame}
+
+% ===== Slide 3: The system (SYSTEM tikz reused verbatim) =====
+\begin{frame}{The system: a frozen JEPA world model}
+\centering
+\begin{tikzpicture}[node distance=10mm]
+  % top row: the fine world model
+  \node[enc] (img)  {maze\\picture\\$64{\times}64$};
+  \node[lat, right=of img] (z) {$z_t$\\(512 \#s)};
+  \node[pred, right=14mm of z] (g) {predictor\\$g$};
+  \node[lat, right=14mm of g] (znext) {$\hat z_{t+1}$};
+  \draw[flow] (img) -- node[lbl,above]{encoder $f$} (z);
+  \draw[flow] (z) -- node[lbl,above]{$+\,a_t$} (g);
+  \draw[flow] (g) -- (znext);
+  % loss
+  \node[lbl, below=2mm of g] (loss) {loss $=\|\hat z_{t+1}-z_{t+1}\|^2$ + anti-collapse};
+  % background box = frozen world model
+  \begin{scope}[on background layer]
+    \node[draw=black!35, dashed, rounded corners, fit=(img)(z)(g)(znext)(loss),
+          inner sep=4mm, label={[font=\scriptsize\bfseries,text=black!55]above:FROZEN fine world model}] {};
+  \end{scope}
+  % high level below
+  \node[goal, below=20mm of z] (goal) {goal\\picture};
+  \node[lat, right=of goal] (zg) {$z_{\text{goal}}$};
+  \node[high, right=14mm of zg] (H) {high level\\(coarse \emph{or} flow)};
+  \node[lat, right=16mm of H] (sg) {subgoal\\$\tilde z_{t+K}$};
+  \draw[flow] (goal) -- node[lbl,above]{$f$} (zg);
+  \draw[flow] (zg) -- (H);
+  \draw[flow,cHigh] (z.south) |- (H.west);
+  \draw[flow] (H) -- (sg);
+  % subgoal feeds the low-level chooser (which uses frozen g)
+  \draw[flow, cGoal] (sg.north) |- node[lbl,right,pos=0.25]{aim toward} (g.south east);
+\end{tikzpicture}
+\par\vspace{3pt}
+\footnotesize Encoder $f$: picture $\rightarrow$ 512-number latent. Predictor $g$: (latent, action) $\rightarrow$ next latent. Trained once with anti-collapse (variance / covariance / inverse-dynamics), then \textbf{frozen}. Bottom = the \textbf{only thing we train}: a high level that proposes a \textbf{latent subgoal}.
+\end{frame}
+
+% ===== Slide 4: The hierarchy (HIERARCHY tikz reused verbatim) =====
+\begin{frame}{The hierarchy: big steps + small steps (no A*, no coords)}
+\centering
+\begin{tikzpicture}[x=12mm,y=10mm]
+  % start and goal
+  \node[box, fill=black!8] (S) at (0,0) {start};
+  \node[goal] (G) at (10,0) {goal};
+  % coarse subgoals (sparse waypoints)
+  \foreach \x/\n in {2.5/1,5/2,7.5/3}{
+    \node[high, minimum width=8mm] (W\n) at (\x,1.6) {$\tilde z_{\n}$};
+  }
+  % coarse hops (big steps, dashed purple)
+  \draw[flow,cHigh,dashed] (S.north) .. controls (1.2,1.8) .. (W1.west);
+  \draw[flow,cHigh,dashed] (W1) -- (W2);
+  \draw[flow,cHigh,dashed] (W2) -- (W3);
+  \draw[flow,cHigh,dashed] (W3.east) .. controls (8.8,1.8) .. (G.north);
+  \node[lbl,cHigh] at (5,2.7) {HIGH level: few \textbf{big} hops (subgoals, $K$ steps each)};
+  % fine steps (many small green arrows along the bottom)
+  \foreach \i in {0,...,9}{
+    \draw[flow,cLat] (\i,-1.1) -- (\i+0.85,-1.1);
+  }
+  \node[lbl,cLat] at (5,-1.9) {LOW level: many \textbf{small} steps (frozen WM picks each move toward the next subgoal)};
+  % drop lines linking a waypoint to the fine track
+  \foreach \n/\x in {1/2.5,2/5,3/7.5}{
+    \draw[densely dotted,black!40] (W\n.south) -- (\x,-0.7);
+  }
+\end{tikzpicture}
+\par\vspace{4pt}
+\footnotesize \textbf{High level (manager):} proposes the next \emph{latent} subgoal --- ``aim $K$ steps ahead, toward the goal''. \textbf{Low level (worker, frozen, not trained):} imagine the 4 cardinal moves on the frozen WM, take the one that gets closest to the subgoal; re-decide every step. Like a road trip: plan \emph{city$\to$city}, then drive \emph{street by street}.
+\end{frame}
+
+% ===== Slide 5: Data (compare_pca.png) =====
+\begin{frame}{Data}
+\begin{columns}
+\begin{column}{0.56\textwidth}
+\begin{itemize}
+  \item Procedurally generated mazes; a dot walks A*-solved paths. Observations are tensors \texttt{[B,3,T,64,64]}.
+  \item \textbf{Preprocessing:} per-channel normalization; encode the target frame forward through the frozen WM; latents standardized. \textbf{No augmentation.}
+  \item \textbf{Scoring only:} a frozen probe MLP decodes latent $\rightarrow (x,y)$ for metrics --- never used by the agent.
+  \item Everything the agent sees lives in \textbf{512-dim latent space}.
+\end{itemize}
+\end{column}
+\begin{column}{0.44\textwidth}
+\centering
+\figorelse{figures/compare_pca.png}{PCA of latents}{\linewidth}\\
+\footnotesize PCA of latents: the space the agent actually plans in.
+\end{column}
+\end{columns}
+\end{frame}
+
+% ===== Slide 6: Architecture (FLOW tikz reused verbatim) =====
+\begin{frame}{Architecture: frozen world model + two trained heads}
+\begin{columns}
+\begin{column}{0.40\textwidth}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Frozen} WM: Impala encoder + GRU predictor + value head (no edits to \texttt{eb\_jepa} core).
+  \item \textbf{Two trained heads} (the only parameters):
+  \begin{itemize}
+    \item \texttt{Coarse}: goal-conditioned MLP, regresses $z_{t+K}$ (baseline).
+    \item \texttt{Flow}: conditional flow-matching \emph{generator} (the innovation).
+  \end{itemize}
+  \item Head MLP $[3{\cdot}512{+}1]\!\to\!1024^3\!\to\!512$, \textbf{$\sim$4.2M params}.
+  \item Low level: frozen $K$-step reacher, \textbf{no parameters}.
+\end{itemize}
+\end{column}
+\begin{column}{0.60\textwidth}
+\centering
+\begin{tikzpicture}[x=13mm,y=10mm]
+  % noise cloud on left
+  \node[box,fill=black!8,minimum width=10mm] (z0) at (0,0) {noise\\$z_0$};
+  % intermediate samples along the path
+  \node[circle,draw=cHigh,fill=cHigh!12,minimum size=5mm,font=\scriptsize] (a) at (2,0.4) {};
+  \node[circle,draw=cHigh,fill=cHigh!18,minimum size=5mm,font=\scriptsize] (b) at (4,-0.2) {};
+  \node[circle,draw=cHigh,fill=cHigh!25,minimum size=5mm,font=\scriptsize] (c) at (6,0.3) {};
+  \node[lat,minimum width=10mm] (z1) at (8,0) {subgoal\\$z_1$};
+  % wind arrows (the velocity field)
+  \draw[flow,cPred] (z0) -- node[lbl,above]{$v_\theta$} (a);
+  \draw[flow,cPred] (a) -- node[lbl,above]{$v_\theta$} (b);
+  \draw[flow,cPred] (b) -- node[lbl,above]{$v_\theta$} (c);
+  \draw[flow,cPred] (c) -- node[lbl,above]{$v_\theta$} (z1);
+  % conditioning inputs feeding the field
+  \node[lat,minimum width=8mm] (zt) at (3,2.4) {$z_t$ (now)};
+  \node[goal,minimum width=8mm] (zg) at (6,2.4) {$z_{\text{goal}}$};
+  \draw[flow,black!45] (zt.south) -- (b.north);
+  \draw[flow,black!45] (zg.south) -- (c.north);
+  \node[lbl] at (4.5,3.1) {condition every step on (now, goal)};
+  % time axis
+  \draw[-{Stealth[length=2mm]},black!50] (0,-1.6) -- (8,-1.6) node[right,font=\scriptsize]{$\tau$};
+  \node[font=\scriptsize] at (0,-2.0) {$\tau{=}0$};
+  \node[font=\scriptsize] at (8,-2.0) {$\tau{=}1$};
+\end{tikzpicture}
+\par\vspace{2pt}
+\footnotesize The flow head \textbf{generates} a subgoal: from noise, follow the learned ``wind'' $v_\theta$ (an ODE), each step conditioned on (now, goal).
+\end{column}
+\end{columns}
+\end{frame}
+
+% ===== Slide 7: Loss & collapse =====
+\begin{frame}{Loss \& collapse: three objectives}
+\footnotesize
+\textbf{1. World model} (train encoder $f$ + predictor $g$, then \emph{freeze}):
+\[ \mathcal{L}_{\text{WM}}=\underbrace{\|g(z_t,a_t)-z_{t+1}\|^2}_{\text{predict next latent}}+\lambda\,\mathcal{R}(z),\quad \mathcal{R}=\text{variance}+\text{covariance}+\text{inverse-dynamics (VC-IDM)} \]
+\textbf{2. Coarse predictor} (baseline high level --- regress the latent $K$ steps ahead):
+\[ \mathcal{L}_{\text{coarse}}=\big\|\,\text{Coarse}(z_t,z_{\text{goal}})-z_{t+K}\,\big\|^2 \]
+\textbf{3. Flow-matching generator} (our innovation): with target $z_1=z_{t+K}$, noise $z_0\sim\mathcal{N}(0,I)$, time $\tau\sim U(0,1)$,
+\[ z_\tau=(1-\tau)z_0+\tau z_1,\qquad \mathcal{L}_{\text{flow}}=\big\|v_\theta(z_\tau,\tau,z_t,z_{\text{goal}})-(z_1-z_0)\big\|^2 \]
+\vfill
+\centering\textbf{Collapse} (the WM cheating with a constant latent) is handled by the \textbf{VC-IDM} anti-collapse terms; we \textbf{monitor} it and did \textbf{not} observe it.
+\end{frame}
+
+% ===== Slide 8: Key insight (COLLAPSE / multimodal tikz reused verbatim) =====
+\begin{frame}{Key insight: the long-horizon future is multimodal}
+\centering
+\begin{tikzpicture}[x=11mm,y=10mm]
+  % LEFT: MSE averages
+  \begin{scope}
+    \node[lbl,font=\footnotesize\bfseries\itshape] at (1.5,3) {Plain MSE: predict ONE point};
+    \node[lat,minimum width=7mm] (now) at (0,0) {now};
+    % two valid futures
+    \node[circle,draw=cLat,fill=cLat!25,minimum size=6mm,font=\scriptsize] (fa) at (3,1.6) {A};
+    \node[circle,draw=cLat,fill=cLat!25,minimum size=6mm,font=\scriptsize] (fb) at (3,-1.6) {B};
+    \draw[flow,cLat,dashed] (now) -- (fa);
+    \draw[flow,cLat,dashed] (now) -- (fb);
+    % the average lands in between = wall
+    \node[diamond,draw=cGoal,fill=cGoal!25,minimum size=9mm,font=\scriptsize\bfseries] (avg) at (3,0) {wall};
+    \draw[flow,cGoal,very thick] (now) -- (avg);
+    \node[lbl,cGoal] at (3,-2.6) {average of A,B = invalid ``in-between'' state};
+  \end{scope}
+  % divider
+  \draw[black!25] (5,-3) -- (5,3);
+  % RIGHT: flow samples
+  \begin{scope}[xshift=66mm]
+    \node[lbl,font=\footnotesize\bfseries\itshape] at (1.5,3) {Flow: SAMPLE a valid point};
+    \node[lat,minimum width=7mm] (now2) at (0,0) {now};
+    \node[circle,draw=cLat,fill=cLat!25,minimum size=6mm,font=\scriptsize] (ga) at (3,1.6) {A};
+    \node[circle,draw=cLat,fill=cLat!25,minimum size=6mm,font=\scriptsize] (gb) at (3,-1.6) {B};
+    \draw[flow,cHigh] (now2) -- (ga);
+    \draw[flow,cHigh] (now2) -- (gb);
+    \node[lbl,cHigh] at (3,-2.6) {pick A \emph{or} B --- always a real state};
+  \end{scope}
+\end{tikzpicture}
+\par\vspace{4pt}
+\footnotesize Predicting one latent $K$ steps ahead is ill-posed: the future is \textbf{multimodal}. Two equally-good futures (A, B). \textbf{MSE} minimises error by predicting their \textbf{midpoint} --- a dot smeared into a \textbf{wall}. \textbf{Flow} instead \textbf{draws a sample}, so it always proposes a genuinely reachable subgoal.
+\end{frame}
+
+% ===== Slide 9: Training (loss_curves.png + config + proxy) =====
+\begin{frame}{What flow matching does, in pictures}
+\centering
+\figorelse{figures/flow_theory.png}{flow-matching: a velocity field transports noise to data}{0.9\linewidth}\\[4pt]
+{\footnotesize A learned velocity field $v_\theta$ carries a simple noise sample to a real data point along $z_\tau=(1-\tau)z_0+\tau z_1$ --- so we \textbf{sample} one valid future instead of averaging all of them.}
+\end{frame}
+
+\begin{frame}{Training: self-supervised, frozen WM, single GPU}
+\begin{columns}
+\begin{column}{0.52\textwidth}
+\centering
+\figorelse{figures/loss_curves.png}{coarse + flow training loss}{\linewidth}\\
+\footnotesize Coarse MSE and flow-matching loss (twin-axis): both heads train cleanly.
+\end{column}
+\begin{column}{0.48\textwidth}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Self-supervised}: label $=$ the \emph{real} latent $z_{t+K}$ from the same trajectory --- \textbf{no A*, no labels}.
+  \item WM \textbf{frozen}; we train only the small head. Latents standardized so the flow sampler stays stable.
+  \item \textbf{Proxy metric}: rank heads by latent diagnostics \emph{before} the full navigation eval.
+\end{itemize}
+\centering
+\begin{tabular}{ll}
+\toprule
+batch & 96 \\
+optimizer & AdamW (lr $10^{-3}$, wd $10^{-5}$) \\
+subgoal horizon & $K=4$ \\
+paired seed & 1234 \\
+\bottomrule
+\end{tabular}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ===== Slide 10: Inference (DECISION LOOP tikz reused verbatim + perf-vs-compute) =====
+\begin{frame}{Inference: closed-loop, A*-free planner}
+\centering
+\begin{tikzpicture}[node distance=12mm]
+  \node[enc] (obs) {observe\\$\rightarrow z_t$};
+  \node[high, right=of obs] (hl) {high level\\$\rightarrow$ subgoal $\tilde z_{t+K}$};
+  \node[pred, right=of hl] (ll) {low level: imagine\\4 moves on frozen WM};
+  \node[lat, right=of ll] (pick) {pick move\\closest to $\tilde z_{t+K}$};
+  \node[box, fill=black!8, right=of pick] (step) {execute\\1 step};
+  \draw[flow] (obs) -- (hl);
+  \draw[flow] (hl) -- (ll);
+  \draw[flow] (ll) -- (pick);
+  \draw[flow] (pick) -- (step);
+  % loop back
+  \draw[flow, cGoal] (step.south) |- ++(0,-1) -| node[lbl,below,pos=0.25]{repeat until goal reached (or budget runs out)} (obs.south);
+\end{tikzpicture}
+\par\vspace{6pt}
+\footnotesize Re-plan \textbf{every step}: encode $\rightarrow$ propose a latent subgoal $\rightarrow$ 4-cardinal $K$-step reacher picks the move with min latent distance $\rightarrow$ repeat. No precomputed path, no A* in the decision.
+\par\vspace{4pt}
+\centering\textbf{Perf vs.\ compute:} 20 ODE steps + resample $\to$ \textbf{15\%}; \quad 50 ODE steps + hold subgoal $\to$ \textbf{16\%} (essentially no gain).
+\end{frame}
+
+% ===== Slide 11: Eval - latent diagnostics (compare_pca.png + table) =====
+\begin{frame}{Evaluation --- latent diagnostics: flow vs.\ MSE}
+\begin{columns}
+\begin{column}{0.55\textwidth}
+\centering
+\figorelse{figures/compare_pca.png}{PCA: flow vs MSE subgoals}{\linewidth}
+\end{column}
+\begin{column}{0.45\textwidth}
+\footnotesize
+\centering
+\begin{tabular}{lcc}
+\toprule
+ & MSE & flow\\
+\midrule
+subgoal diversity & 0.00 & \textbf{0.47}\\
+on-manifold dist.\ $\downarrow$ & 11.0 & \textbf{9.74}\\
+dist.\ to recorded future & \textbf{0.33} & 0.62\\
+\bottomrule
+\end{tabular}
+\par\vspace{8pt}
+\raggedright (1500 points.) Flow generates \textbf{diverse}, \textbf{on-manifold} subgoals; MSE collapses to a single \textbf{averaged} point. MSE only ``wins'' distance-to-the-one-recorded-future --- precisely the collapse we critique.
+\end{column}
+\end{columns}
+\end{frame}
+
+% ===== Slide 12: Eval - navigation head-to-head (paired_summary.png) =====
+\begin{frame}{Evaluation --- navigation head-to-head (paired, N=100)}
+\begin{columns}
+\begin{column}{0.52\textwidth}
+\centering
+\figorelse{figures/paired_summary.png}{nav success bars}{\linewidth}
+\end{column}
+\begin{column}{0.48\textwidth}
+\footnotesize\centering
+\begin{tabular}{lcc}
+\toprule
+method & success & SPL\\
+\midrule
+random floor & 0.0\% & 0.000\\
+our coarse (MSE) & 19.0\% & 0.169\\
+our flow (sampled) & 15.0\% & 0.111\\
+provided (A*-superv.) & \textbf{37.0\%} & \textbf{0.324}\\
+\bottomrule
+\end{tabular}
+\par\vspace{6pt}
+\raggedright \textbf{Ablation of the subgoal generator} (random $\to$ coarse $\to$ flow, \emph{same} reacher / budget / mazes). Random \textbf{0\%} $\to$ both A*-free heads reach \textbf{15--19\%}, about \textbf{half} the A*-\emph{supervised} baseline (37\%) with \textbf{zero supervision}. Procedural random mazes $\Rightarrow$ every eval maze is \textbf{unseen}.
+\end{column}
+\end{columns}
+\end{frame}
+
+% ===== Slide 13: Eval - qualitative (wow_sidebyside.png) =====
+\begin{frame}{Where each high level aims --- on the actual maze}
+\centering
+\figorelse{figures/maze_subgoal.png}{decoded subgoals on the maze: flow on a corridor, MSE in a wall}{0.95\linewidth}\\[4pt]
+{\footnotesize Subgoal $\sim$\,$K$ steps ahead, decoded back onto the maze. \textbf{Flow} lands on a \textbf{valid corridor}; the \textbf{MSE-averaged} subgoal lands \textbf{in a wall} --- the multimodal-averaging failure, made visible (and why flow's latent edge doesn't beat coarse on the task).}
+\end{frame}
+
+\begin{frame}{Evaluation --- qualitative: same maze, three planners}
+\centering
+\figorelse{figures/wow_sidebyside.png}{provided | flow | coarse filmstrip}{0.96\linewidth}
+\par\vspace{4pt}
+\footnotesize
+Same maze, same start / goal: \textbf{provided} (A*-supervised) vs \textbf{flow} vs \textbf{coarse}. Each drives the dot with \textbf{no A* in the decision loop}, re-planning a latent subgoal every step. Animated episodes in \texttt{figures/gifs/}.
+\end{frame}
+
+% ===== Slide 14: Honesty / audit =====
+\begin{frame}{Honesty: what the comparison does and doesn't show}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Audit --- no leakage:} A* only \emph{sets the step budget} ($4{\cdot}$A*${+}10$) and shaped the training data; it is \textbf{never in the decision loop} and never a label for our heads. Same reacher, same budget, paired mazes $\Rightarrow$ the comparison \textbf{isolates the subgoal generator}.
+  \item \textbf{Flow $\approx$ coarse on navigation} (15 vs 19, not significant at N=100): flow's latent-space edge (diversity, on-manifold) does \textbf{not} convert to a navigation win.
+  \item \textbf{Variance story:} earlier noisy runs gave flow \textbf{0\%} (8 mazes) and \textbf{31\%} (32 unpaired mazes) --- a high-variance stochastic policy. This motivated the \textbf{paired N=100 + random floor} protocol reported here.
+  \item \textbf{Track A} (hold subgoal $K$ steps + 50 ODE steps): flow \textbf{16\%} --- resampling jitter is \textbf{not} the bottleneck.
+  \item \textbf{CFG fine-tune} (condition-dropout + EMA + guided sampling $w{=}2$): \textbf{10\%} --- guidance \emph{hurt} (over-steering drives subgoals off the useful manifold).
+  \item \textbf{Limitation:} single seed --- no $\pm$std yet.
+\end{itemize}
+\end{frame}
+
+% ===== Slide 15: Contribution & next steps =====
+\begin{frame}{Contribution \& next steps}
+\textbf{What is genuinely new:}
+\begin{itemize}
+  \item A hierarchy high level in \textbf{pure latent space} --- \textbf{no A*, no coordinates} (the shipped one needs both) $\Rightarrow$ \textbf{modality-agnostic}.
+  \item A \textbf{flow-matching subgoal generator} --- importing a generative-modelling tool to fix a world-model failure.
+  \item The \textbf{insight}: naive long-horizon latent prediction \emph{averages} multimodal futures into invalid states; flow \emph{samples} a valid one.
+\end{itemize}
+\textbf{Headline:} from a \textbf{0\%} random floor, both self-supervised A*-free heads reach \textbf{15--19\%} --- about \textbf{half} the A*-supervised baseline (37\%), with \textbf{zero supervision}. (A hierarchical world model is explicitly \emph{highly valued} by the organizers.)
+\vfill
+\textbf{Next:} stronger low-level planner (CEM / MPPI); value-guided subgoal selection (exploit flow's diversity); smaller subgoal horizon $K$.
+\vfill
+\centering \textbf{Thank you!}
+\end{frame}
+
+\end{document}

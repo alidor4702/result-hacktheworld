@@ -1,0 +1,41 @@
+Uninstalled 1 package in 30ms
+Installed 1 package in 34ms
+[INFO    ][2026-06-20 13:42:48][eb_jepa.datasets.maze.gpu_generator][__init__                 ] GPUMazeGenerator: parallel CPU sampling with 32 workers
+[INFO    ][2026-06-20 13:42:49][eb_jepa.training_utils][load_checkpoint          ] Loaded model state from: /lustre/work/vivatech-hacktheworld/aeldor/eb_jepa/results/maze_value/latest.pth.tar
+[ours-eval:coarse] A*-FREE latent reacher | 32 mazes | lookahead=4
+[INFO    ][2026-06-20 13:42:58][eb_jepa.vis_utils   ][save_gif_as_pdf_unroll   ] PDF unroll figure saved to /lustre/work/vivatech-hacktheworld/aeldor/eb_jepa/results/cmp_coarse/ep0_fail_unroll.pdf
+[ours-eval:coarse] ep 0: fail
+[INFO    ][2026-06-20 13:43:04][eb_jepa.vis_utils   ][save_gif_as_pdf_unroll   ] PDF unroll figure saved to /lustre/work/vivatech-hacktheworld/aeldor/eb_jepa/results/cmp_coarse/ep1_fail_unroll.pdf
+[ours-eval:coarse] ep 1: fail
+[INFO    ][2026-06-20 13:43:15][eb_jepa.vis_utils   ][save_gif_as_pdf_unroll   ] PDF unroll figure saved to /lustre/work/vivatech-hacktheworld/aeldor/eb_jepa/results/cmp_coarse/ep2_fail_unroll.pdf
+[ours-eval:coarse] ep 2: fail
+[ours-eval:coarse] ep 3: fail
+[ours-eval:coarse] ep 4: SUCCESS
+[ours-eval:coarse] ep 5: fail
+[ours-eval:coarse] ep 6: fail
+[ours-eval:coarse] ep 7: fail
+[ours-eval:coarse] ep 8: fail
+[ours-eval:coarse] ep 9: fail
+[ours-eval:coarse] ep 10: fail
+[ours-eval:coarse] ep 11: SUCCESS
+[ours-eval:coarse] ep 12: fail
+[ours-eval:coarse] ep 13: fail
+[ours-eval:coarse] ep 14: fail
+[ours-eval:coarse] ep 15: fail
+[ours-eval:coarse] ep 16: fail
+[ours-eval:coarse] ep 17: fail
+[ours-eval:coarse] ep 18: fail
+[ours-eval:coarse] ep 19: fail
+[ours-eval:coarse] ep 20: fail
+[ours-eval:coarse] ep 21: fail
+[ours-eval:coarse] ep 22: fail
+[ours-eval:coarse] ep 23: fail
+[ours-eval:coarse] ep 24: fail
+[ours-eval:coarse] ep 25: fail
+[ours-eval:coarse] ep 26: fail
+[ours-eval:coarse] ep 27: fail
+[ours-eval:coarse] ep 28: SUCCESS
+[ours-eval:coarse] ep 29: SUCCESS
+[ours-eval:coarse] ep 30: fail
+[ours-eval:coarse] ep 31: fail
+[ours-eval:coarse] A*-FREE success=12.50%  SPL=0.099  over 32 mazes

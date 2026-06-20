@@ -1,0 +1,8 @@
+{
+  "method": "coarse",
+  "success_rate": 0.375,
+  "spl": 0.25392156862745097,
+  "num_episodes": 8,
+  "astar_free": true,
+  "budget": "4.0xA*+10"
+}

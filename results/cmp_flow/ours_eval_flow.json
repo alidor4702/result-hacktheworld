@@ -1,0 +1,8 @@
+{
+  "method": "flow",
+  "success_rate": 0.3125,
+  "spl": 0.19611677770398345,
+  "num_episodes": 32,
+  "astar_free": true,
+  "budget": "4.0xA*+10"
+}

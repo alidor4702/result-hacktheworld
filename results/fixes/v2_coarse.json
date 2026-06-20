@@ -1,0 +1,10 @@
+{
+  "method": "coarse",
+  "success_rate": 0.3,
+  "spl": 0.2581773736529171,
+  "num_episodes": 40,
+  "M": 16,
+  "w": 0.5,
+  "seed": 1234,
+  "astar_free": true
+}

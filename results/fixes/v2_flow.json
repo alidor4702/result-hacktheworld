@@ -1,0 +1,10 @@
+{
+  "method": "flow",
+  "success_rate": 0.25,
+  "spl": 0.17791726615070785,
+  "num_episodes": 40,
+  "M": 16,
+  "w": 0.5,
+  "seed": 1234,
+  "astar_free": true
+}

@@ -1,0 +1,8 @@
+{
+  "success_rate": 0.625,
+  "spl": 0.5390646004215083,
+  "num_episodes": 16,
+  "N": 4,
+  "astar_free": true,
+  "budget": "4.0xA*+10"
+}

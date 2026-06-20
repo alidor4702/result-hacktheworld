@@ -1,0 +1,5 @@
+Uninstalled 1 package in 29ms
+Installed 1 package in 35ms
+[INFO    ][2026-06-20 12:36:36][eb_jepa.datasets.maze.gpu_generator][__init__                 ] GPUMazeGenerator: parallel CPU sampling with 32 workers
+[INFO    ][2026-06-20 12:36:51][eb_jepa.training_utils][load_checkpoint          ] Loaded model state from: /lustre/work/vivatech-hacktheworld/aeldor/eb_jepa/results/maze_value/latest.pth.tar
+[compare] DONE {"flow_diversity": 0.46895983815193176, "mse_diversity": 0.0, "mse_onmanifold_mean": 11.001562118530273, "flow_onmanifold_mean": 9.739036560058594, "mse_acc_to_true": 0.3337361514568329, "flow_acc_to_true": 0.6166219711303711, "n_points": 1500}

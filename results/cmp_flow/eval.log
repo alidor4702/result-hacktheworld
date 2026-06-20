@@ -1,0 +1,41 @@
+Uninstalled 1 package in 26ms
+Installed 1 package in 25ms
+[INFO    ][2026-06-20 13:39:52][eb_jepa.datasets.maze.gpu_generator][__init__                 ] GPUMazeGenerator: parallel CPU sampling with 32 workers
+[INFO    ][2026-06-20 13:39:53][eb_jepa.training_utils][load_checkpoint          ] Loaded model state from: /lustre/work/vivatech-hacktheworld/aeldor/eb_jepa/results/maze_value/latest.pth.tar
+[ours-eval:flow] A*-FREE latent reacher | 32 mazes | lookahead=4
+[INFO    ][2026-06-20 13:40:03][eb_jepa.vis_utils   ][save_gif_as_pdf_unroll   ] PDF unroll figure saved to /lustre/work/vivatech-hacktheworld/aeldor/eb_jepa/results/cmp_flow/ep0_succ_unroll.pdf
+[ours-eval:flow] ep 0: SUCCESS
+[INFO    ][2026-06-20 13:40:09][eb_jepa.vis_utils   ][save_gif_as_pdf_unroll   ] PDF unroll figure saved to /lustre/work/vivatech-hacktheworld/aeldor/eb_jepa/results/cmp_flow/ep1_fail_unroll.pdf
+[ours-eval:flow] ep 1: fail
+[INFO    ][2026-06-20 13:40:11][eb_jepa.vis_utils   ][save_gif_as_pdf_unroll   ] PDF unroll figure saved to /lustre/work/vivatech-hacktheworld/aeldor/eb_jepa/results/cmp_flow/ep2_succ_unroll.pdf
+[ours-eval:flow] ep 2: SUCCESS
+[ours-eval:flow] ep 3: fail
+[ours-eval:flow] ep 4: fail
+[ours-eval:flow] ep 5: fail
+[ours-eval:flow] ep 6: fail
+[ours-eval:flow] ep 7: fail
+[ours-eval:flow] ep 8: fail
+[ours-eval:flow] ep 9: fail
+[ours-eval:flow] ep 10: fail
+[ours-eval:flow] ep 11: SUCCESS
+[ours-eval:flow] ep 12: fail
+[ours-eval:flow] ep 13: SUCCESS
+[ours-eval:flow] ep 14: fail
+[ours-eval:flow] ep 15: SUCCESS
+[ours-eval:flow] ep 16: fail
+[ours-eval:flow] ep 17: fail
+[ours-eval:flow] ep 18: SUCCESS
+[ours-eval:flow] ep 19: fail
+[ours-eval:flow] ep 20: fail
+[ours-eval:flow] ep 21: SUCCESS
+[ours-eval:flow] ep 22: fail
+[ours-eval:flow] ep 23: fail
+[ours-eval:flow] ep 24: SUCCESS
+[ours-eval:flow] ep 25: fail
+[ours-eval:flow] ep 26: fail
+[ours-eval:flow] ep 27: SUCCESS
+[ours-eval:flow] ep 28: fail
+[ours-eval:flow] ep 29: SUCCESS
+[ours-eval:flow] ep 30: fail
+[ours-eval:flow] ep 31: fail
+[ours-eval:flow] A*-FREE success=31.25%  SPL=0.196  over 32 mazes
