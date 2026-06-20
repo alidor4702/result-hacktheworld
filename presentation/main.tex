@@ -381,8 +381,12 @@ goal-guided sampling & bias ODE toward goal & \textbf{hurts} (greedy overshoot i
 on-manifold snap & snap to nearest real latent & \textbf{hurts} (drags subgoal backward) \\
 \bottomrule
 \end{tabular}
-\par\vspace{6pt}
-\textbf{Verdict:} flow's diversity is \emph{partially} usable (best-of-N narrows the gap), but \textbf{nothing makes flow beat MSE on navigation}. A thorough, controlled negative --- the ceiling is the \textbf{crude shared reacher}, not the subgoal generator alone.
+\par\vspace{5pt}
+\footnotesize\textbf{Numbers} (separate \emph{paired 40-maze} head-to-head, same mazes per method):
+coarse \textbf{30.0\%} \; $>$ \; \underline{best-of-N flow \textbf{27.5\%}} \; $>$ \; plain flow 25.0\% \;
+$\gg$ \; snap 15.0\%, \; goal-guided 12.5\%. \emph{(Different, easier draw than the N=100 set --- read the \textbf{ordering}, not the absolute \%.)}
+\par\vspace{4pt}
+\textbf{Verdict:} best-of-N is our \textbf{best flow variant} and \emph{narrows} the gap to coarse, but \textbf{nothing makes flow beat MSE on navigation}. A thorough, controlled negative --- the ceiling is the \textbf{crude shared reacher}, not the subgoal generator alone.
 \end{frame}
 
 % ===== 16b. Value added, piece by piece =====
