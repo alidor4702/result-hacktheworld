@@ -80,8 +80,4 @@ budget. So it's honestly *far less* A\*, not literally zero, and we say so.
 presentation/   the talk: main.tex (Beamer deck), SCRIPT.md (speaker notes + Q&A), figures/
 code/           everything we wrote: the two managers, the evals, the faithful visualizer
 results/        run outputs — per-method JSONs, comparison metrics, navigation GIFs
-figures/        figures used by the writeups
-WHAT_WE_DID.md  the full story, system explainer to final numbers
-EXPERIMENTS.md  every run, including the negative ones and the five ablations
-RESULTS_SUMMARY.md / TALKING_POINTS.md
 ```
