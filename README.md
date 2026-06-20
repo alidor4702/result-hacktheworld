@@ -83,5 +83,5 @@ results/        run outputs — per-method JSONs, comparison metrics, navigation
 figures/        figures used by the writeups
 WHAT_WE_DID.md  the full story, system explainer to final numbers
 EXPERIMENTS.md  every run, including the negative ones and the five ablations
-RESULTS_SUMMARY.md / TALKING_POINTS.md / CLAUDE_ANALYSIS.md
+RESULTS_SUMMARY.md / TALKING_POINTS.md
 ```
